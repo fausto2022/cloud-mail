@@ -93,6 +93,7 @@ const settingService = {
 		}
 
 		settingRow.secretKey = settingRow.secretKey ? `${settingRow.secretKey.slice(0, 6)}******` : null;
+		settingRow.qqBotSecret = settingRow.qqBotSecret ? `${settingRow.qqBotSecret.slice(0, 6)}******` : null;
 
 		Object.keys(settingRow.resendTokens).forEach(key => {
 			settingRow.resendTokens[key] = `${settingRow.resendTokens[key].slice(0, 12)}******`;
@@ -136,6 +137,10 @@ const settingService = {
 
 		if (Array.isArray(params.aiCodeFilter)) {
 			params.aiCodeFilter = params.aiCodeFilter + '';
+		}
+
+		if (params.qqBotSecret && params.qqBotSecret.includes('******')) {
+			delete params.qqBotSecret;
 		}
 
 		if (params.loginDarkenFactor !== undefined) {

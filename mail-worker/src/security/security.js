@@ -17,6 +17,7 @@ const exclude = [
 	'/init',
 	'/public/genToken',
 	'/telegram',
+	'/qq',
 	'/test',
 	'/oauth'
 ];

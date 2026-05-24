@@ -265,6 +265,15 @@
                 </div>
               </div>
               <div class="setting-item">
+                <div><span>{{ $t('qqBot') }}</span></div>
+                <div class="forward">
+                  <span>{{ setting.qqBotStatus === 0 ? $t('enabled') : $t('disabled') }}</span>
+                  <el-button class="opt-button" size="small" type="primary" @click="openQqSetting">
+                    <Icon icon="fluent:settings-48-regular" width="18" height="18"/>
+                  </el-button>
+                </div>
+              </div>
+              <div class="setting-item">
                 <div><span>{{ $t('otherEmail') }}</span></div>
                 <div class="forward">
                   <span>{{ setting.forwardStatus === 0 ? $t('enabled') : $t('disabled') }}</span>
@@ -580,6 +589,79 @@
         </template>
       </el-dialog>
       <el-dialog
+          v-model="qqSettingShow"
+          class="forward-dialog"
+      >
+        <template #header>
+          <div class="forward-head">
+            <span class="forward-set-title">{{ $t('qqBot') }}</span>
+            <el-tooltip effect="dark" :content="$t('qqBotDesc')">
+              <Icon class="warning" icon="fe:warning" width="18" height="18"/>
+            </el-tooltip>
+          </div>
+        </template>
+        <div class="forward-set-body">
+          <el-input :placeholder="$t('qqBotAppId')" v-model="qqBotAppId"></el-input>
+          <el-input :placeholder="$t('qqBotSecret')" v-model="qqBotSecret" show-password></el-input>
+          <el-input tag-type="warning" :placeholder="$t('customDomainDesc')" v-model="customDomain" ></el-input>
+          <div class="tg-msg-label">
+            <span>{{t('qqBotTargetType')}}</span>
+            <el-select v-model="qqBotTargetType">
+              <el-option
+                  v-for="item in qqBotTargetTypeOption"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+              />
+            </el-select>
+          </div>
+          <el-input-tag tag-type="warning" :placeholder="$t('qqBotTargetIdDesc')" v-model="qqBotTargetId"
+                        @add-tag="addQqTargetTag"></el-input-tag>
+          <div class="tg-msg-label">
+            <span>{{t('from')}}</span>
+            <el-select  v-model="tgMsgFrom" >
+              <el-option
+                  v-for="item in tgMsgFromOption"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+              />
+            </el-select>
+          </div>
+          <div class="tg-msg-label">
+            <span>{{t('recipient')}}</span>
+            <el-select  v-model="tgMsgTo" >
+              <el-option
+                  v-for="item in tgMsgToOption"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+              />
+            </el-select>
+          </div>
+          <div class="tg-msg-label">
+            <span>{{t('emailText')}}</span>
+            <el-select  v-model="tgMsgText" >
+              <el-option
+                  v-for="item in tgMsgTextOption"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+              />
+            </el-select>
+          </div>
+        </div>
+        <template #footer>
+          <div class="dialog-footer">
+            <el-switch v-model="qqBotStatus" :active-value="0" :inactive-value="1" :active-text="$t('enable')"
+                       :inactive-text="$t('disable')"/>
+            <el-button :loading="settingLoading" type="primary" @click="qqBotSave">
+              {{ $t('save') }}
+            </el-button>
+          </div>
+        </template>
+      </el-dialog>
+      <el-dialog
           v-model="thirdEmailShow"
           class="forward-dialog"
       >
@@ -849,6 +931,7 @@ const aiCodeFilterShow = ref(false)
 const r2DomainShow = ref(false)
 const turnstileShow = ref(false)
 const tgSettingShow = ref(false)
+const qqSettingShow = ref(false)
 const noticePopupShow = ref(false)
 const thirdEmailShow = ref(false)
 const forwardRulesShow = ref(false)
@@ -929,6 +1012,11 @@ const tgChatId = ref([])
 const customDomain = ref('')
 const tgBotStatus = ref(0)
 const tgBotToken = ref('')
+const qqBotStatus = ref(0)
+const qqBotAppId = ref('')
+const qqBotSecret = ref('')
+const qqBotTargetType = ref('group')
+const qqBotTargetId = ref([])
 const forwardEmail = ref([])
 const forwardStatus = ref(0)
 const emailColumnWidth = ref(0)
@@ -942,6 +1030,7 @@ const tgMsgText = ref('')
 const tgMsgFromOption = [{label: t('show'), value: 'show'}, {label: t('hide'), value: 'hide'}, {label: t('onlyName'), value:'only-name'}]
 const tgMsgToOption = [{label: t('show'), value: 'show'}, {label: t('hide'), value: 'hide'}]
 const tgMsgTextOption = [{label: t('show'), value: 'show'}, {label: t('hide'), value: 'hide'}]
+const qqBotTargetTypeOption = [{label: t('qqBotGroup'), value: 'group'}, {label: t('qqBotUser'), value: 'user'}]
 const tgMsgLabelWidth = computed(() => locale.value === 'en' ? '120px' : '100px');
 
 getSettings()
@@ -1077,6 +1166,23 @@ function openTgSetting() {
   tgSettingShow.value = true
 }
 
+function openQqSetting() {
+  qqBotStatus.value = setting.value.qqBotStatus
+  qqBotAppId.value = setting.value.qqBotAppId
+  qqBotSecret.value = ''
+  qqBotTargetType.value = setting.value.qqBotTargetType || 'group'
+  customDomain.value = setting.value.customDomain
+  tgMsgFrom.value = setting.value.tgMsgFrom
+  tgMsgText.value = setting.value.tgMsgText
+  tgMsgTo.value = setting.value.tgMsgTo
+  qqBotTargetId.value = []
+  if (setting.value.qqBotTargetId) {
+    const list = setting.value.qqBotTargetId.split(',')
+    qqBotTargetId.value.push(...list)
+  }
+  qqSettingShow.value = true
+}
+
 function openNoticePopupSetting() {
   noticePopupShow.value = true
 }
@@ -1174,6 +1280,21 @@ function addChatTag(val) {
   })
 }
 
+function addQqTargetTag(val) {
+
+  const targetIds = Array.from(new Set(
+      val.split(/[,，]/).map(item => item.trim()).filter(item => item)
+  ));
+
+  qqBotTargetId.value.splice(qqBotTargetId.value.length - 1, 1)
+
+  targetIds.forEach(id => {
+    if (!qqBotTargetId.value.includes(id)) {
+      qqBotTargetId.value.push(id)
+    }
+  })
+}
+
 function clearS3() {
 
   const form = {
@@ -1213,6 +1334,21 @@ function tgBotSave() {
     tgMsgText: tgMsgText.value,
     tgMsgTo: tgMsgTo.value
   }
+  editSetting(form)
+}
+
+function qqBotSave() {
+  const form = {
+    qqBotAppId: qqBotAppId.value,
+    qqBotTargetType: qqBotTargetType.value,
+    customDomain: customDomain.value,
+    qqBotStatus: qqBotStatus.value,
+    qqBotTargetId: qqBotTargetId.value + '',
+    tgMsgFrom: tgMsgFrom.value,
+    tgMsgText: tgMsgText.value,
+    tgMsgTo: tgMsgTo.value
+  }
+  if (qqBotSecret.value) form.qqBotSecret = qqBotSecret.value
   editSetting(form)
 }
 
@@ -1511,6 +1647,7 @@ function editSetting(settingForm, refreshStatus = true) {
     resendTokenFormShow.value = false
     turnstileShow.value = false
     tgSettingShow.value = false
+    qqSettingShow.value = false
     thirdEmailShow.value = false
     forwardRulesShow.value = false
     addVerifyCountShow.value = false

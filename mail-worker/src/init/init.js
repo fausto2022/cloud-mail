@@ -30,8 +30,29 @@ const dbInit = {
 		await this.v2_9DB(c);
 		await this.v3_0DB(c);
 		await this.v3_1DB(c);
+		await this.v3_2DB(c);
 		await settingService.refresh(c);
 		return c.text('success');
+	},
+
+	async v3_2DB(c) {
+		const ADD_COLUMN_SQL_LIST = [
+			`ALTER TABLE setting ADD COLUMN qq_bot_app_id TEXT NOT NULL DEFAULT '';`,
+			`ALTER TABLE setting ADD COLUMN qq_bot_secret TEXT NOT NULL DEFAULT '';`,
+			`ALTER TABLE setting ADD COLUMN qq_bot_target_type TEXT NOT NULL DEFAULT 'group';`,
+			`ALTER TABLE setting ADD COLUMN qq_bot_target_id TEXT NOT NULL DEFAULT '';`,
+			`ALTER TABLE setting ADD COLUMN qq_bot_status INTEGER NOT NULL DEFAULT 1;`
+		];
+
+		const promises = ADD_COLUMN_SQL_LIST.map(async (sql) => {
+			try {
+				await c.env.db.prepare(sql).run();
+			} catch (e) {
+				console.warn(`跳过字段：${e.message}`);
+			}
+		});
+
+		await Promise.all(promises);
 	},
 
 	async v3_1DB(c) {

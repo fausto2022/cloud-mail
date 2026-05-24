@@ -540,8 +540,8 @@
           </div>
         </template>
         <div class="forward-set-body">
-          <el-input :placeholder="$t('tgBotToken')" v-model="tgBotToken"></el-input>
-          <el-input-tag tag-type="warning" :placeholder="$t('toBotTokenDesc')" v-model="tgChatId"
+          <el-input class="forward-input" :placeholder="$t('tgBotToken')" v-model="tgBotToken"></el-input>
+          <el-input-tag class="forward-input" tag-type="warning" :placeholder="$t('toBotTokenDesc')" v-model="tgChatId"
                         @add-tag="addChatTag"></el-input-tag>
           <el-input tag-type="warning" :placeholder="$t('customDomainDesc')" v-model="customDomain" ></el-input>
           <div class="tg-msg-label">
@@ -601,9 +601,9 @@
           </div>
         </template>
         <div class="forward-set-body">
-          <el-input :placeholder="$t('qqBotAppId')" v-model="qqBotAppId"></el-input>
-          <el-input :placeholder="$t('qqBotSecret')" v-model="qqBotSecret" show-password></el-input>
-          <el-input :placeholder="$t('qqBotUserOpenId')" v-model="qqBotTargetId"></el-input>
+          <el-input class="forward-input" :placeholder="$t('qqBotAppId')" v-model="qqBotAppId"></el-input>
+          <el-input class="forward-input" :placeholder="$t('qqBotSecret')" v-model="qqBotSecret" show-password></el-input>
+          <el-input class="forward-input" :placeholder="$t('qqBotUserOpenId')" v-model="qqBotTargetId"></el-input>
           <el-input tag-type="warning" :placeholder="$t('customDomainDesc')" v-model="customDomain" ></el-input>
           <div class="tg-msg-label">
             <span>{{t('from')}}</span>
@@ -1947,7 +1947,7 @@ function editSetting(settingForm, refreshStatus = true) {
     align-self: end;
   }
 
-  > *:nth-child(-n+2) {
+  .forward-input {
     margin-bottom: 15px;
   }
 

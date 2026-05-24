@@ -14,13 +14,11 @@ app.get('/setting/query', async (c) => {
 	return c.json(result.ok(setting));
 });
 
-app.get('/setting/qqBotLog', async (c) => {
-	const logList = await qqBotService.getLog(c);
-	return c.json(result.ok(logList));
-});
-
 app.post('/setting/qqBotTest', async (c) => {
-	await qqBotService.sendTest(c);
+	const ok = await qqBotService.sendTest(c);
+	if (!ok) {
+		return c.json(result.fail('QQ 机器人测试发送失败', 500));
+	}
 	return c.json(result.ok());
 });
 

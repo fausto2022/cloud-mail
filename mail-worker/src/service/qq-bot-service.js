@@ -6,7 +6,6 @@ import emailViewService from './email-view-service';
 const QQ_API_BASE_URL = 'https://api.sgroup.qq.com';
 const QQ_TOKEN_URL = 'https://bots.qq.com/app/getAppAccessToken';
 const QQ_TOKEN_CACHE_TTL_OFFSET = 60;
-const QQ_LOG_LIMIT = 50;
 
 const qqBotService = {
 
@@ -15,43 +14,43 @@ const qqBotService = {
 	},
 
 	async getAccessToken(c, appId, appSecret) {
-		const cacheKey = `${KvConst.QQ_BOT_ACCESS_TOKEN}${appId}`;
-		const cacheToken = await c.env.kv.get(cacheKey);
+		try {
+			const cacheKey = `${KvConst.QQ_BOT_ACCESS_TOKEN}${appId}`;
+			const cacheToken = await c.env.kv.get(cacheKey);
 
-		if (cacheToken) {
-			await this.addLog(c, 'info', '使用缓存的 QQ 机器人 access_token');
-			return cacheToken;
-		}
+			if (cacheToken) {
+				return cacheToken;
+			}
 
-		await this.addLog(c, 'info', '开始获取 QQ 机器人 access_token');
-		const res = await fetch(QQ_TOKEN_URL, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json'
-			},
-			body: JSON.stringify({
-				appId,
-				clientSecret: appSecret
-			})
-		});
+			const res = await fetch(QQ_TOKEN_URL, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json'
+				},
+				body: JSON.stringify({
+					appId,
+					clientSecret: appSecret
+				})
+			});
 
-		const data = await res.json();
-		const accessToken = data.access_token || data.accessToken;
+			const data = await res.json();
+			const accessToken = data.access_token || data.accessToken;
 
-		if (!res.ok || !accessToken) {
-			const message = `获取 QQ 机器人 access_token 失败 status: ${res.status} response: ${JSON.stringify(data)}`;
-			await this.addLog(c, 'error', message);
-			console.error(message);
+			if (!res.ok || !accessToken) {
+				console.error(`获取 QQ 机器人 access_token 失败 status: ${res.status} response: ${JSON.stringify(data)}`);
+				return '';
+			}
+
+			const expiresIn = Number(data.expires_in || 7200);
+			await c.env.kv.put(cacheKey, accessToken, {
+				expirationTtl: Math.max(60, expiresIn - QQ_TOKEN_CACHE_TTL_OFFSET)
+			});
+
+			return accessToken;
+		} catch (e) {
+			console.error(`获取 QQ 机器人 access_token 异常:`, e.message);
 			return '';
 		}
-
-		const expiresIn = Number(data.expires_in || 7200);
-		await c.env.kv.put(cacheKey, accessToken, {
-			expirationTtl: Math.max(60, expiresIn - QQ_TOKEN_CACHE_TTL_OFFSET)
-		});
-		await this.addLog(c, 'success', 'QQ 机器人 access_token 获取成功');
-
-		return accessToken;
 	},
 
 	async sendEmailToBot(c, email) {
@@ -71,7 +70,7 @@ const qqBotService = {
 
 	async sendTest(c) {
 		const { qqBotAppId, qqBotSecret, qqBotTargetId } = await settingService.query(c);
-		await this.sendMessage(c, `Cloud Mail QQ 机器人测试通知
+		return await this.sendMessage(c, `Cloud Mail QQ 机器人测试通知
 
 如果你收到这条消息，说明 AppID、AppSecret 和用户 OpenID 配置可用。`, '测试通知', { qqBotAppId, qqBotSecret, qqBotTargetId });
 	},
@@ -80,17 +79,16 @@ const qqBotService = {
 		const { qqBotAppId, qqBotSecret, qqBotTargetId } = config;
 
 		if (!qqBotAppId || !qqBotSecret || !qqBotTargetId) {
-			await this.addLog(c, 'warn', 'QQ 机器人配置不完整，跳过推送');
-			return;
+			console.error('QQ 机器人配置不完整，跳过推送');
+			return false;
 		}
 
 		const accessToken = await this.getAccessToken(c, qqBotAppId, qqBotSecret);
 		if (!accessToken) {
-			return;
+			return false;
 		}
 
 		const url = `${QQ_API_BASE_URL}/v2/users/${qqBotTargetId.trim()}/messages`;
-		await this.addLog(c, 'info', `开始发送 QQ 机器人通知，${context}`);
 
 		try {
 			const res = await fetch(url, {
@@ -108,30 +106,14 @@ const qqBotService = {
 
 			if (!res.ok) {
 				const message = `转发 QQ 机器人失败 status: ${res.status} response: ${await res.text()}`;
-				await this.addLog(c, 'error', message);
 				console.error(message);
-			} else {
-				const text = await res.text();
-				await this.addLog(c, 'success', `QQ 机器人通知发送成功 response: ${text}`);
+				return false;
 			}
+			return true;
 		} catch (e) {
-			await this.addLog(c, 'error', `转发 QQ 机器人失败: ${e.message}`);
 			console.error(`转发 QQ 机器人失败:`, e.message);
+			return false;
 		}
-	},
-
-	async addLog(c, level, message) {
-		const logList = await this.getLog(c);
-		logList.unshift({
-			level,
-			message,
-			createTime: new Date().toISOString()
-		});
-		await c.env.kv.put(KvConst.QQ_BOT_LOG, JSON.stringify(logList.slice(0, QQ_LOG_LIMIT)));
-	},
-
-	async getLog(c) {
-		return await c.env.kv.get(KvConst.QQ_BOT_LOG, { type: 'json' }) || [];
 	}
 
 }

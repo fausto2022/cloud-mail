@@ -603,20 +603,8 @@
         <div class="forward-set-body">
           <el-input :placeholder="$t('qqBotAppId')" v-model="qqBotAppId"></el-input>
           <el-input :placeholder="$t('qqBotSecret')" v-model="qqBotSecret" show-password></el-input>
+          <el-input :placeholder="$t('qqBotUserOpenId')" v-model="qqBotTargetId"></el-input>
           <el-input tag-type="warning" :placeholder="$t('customDomainDesc')" v-model="customDomain" ></el-input>
-          <div class="tg-msg-label">
-            <span>{{t('qqBotTargetType')}}</span>
-            <el-select v-model="qqBotTargetType">
-              <el-option
-                  v-for="item in qqBotTargetTypeOption"
-                  :key="item.value"
-                  :label="item.label"
-                  :value="item.value"
-              />
-            </el-select>
-          </div>
-          <el-input-tag tag-type="warning" :placeholder="$t('qqBotTargetIdDesc')" v-model="qqBotTargetId"
-                        @add-tag="addQqTargetTag"></el-input-tag>
           <div class="tg-msg-label">
             <span>{{t('from')}}</span>
             <el-select  v-model="tgMsgFrom" >
@@ -1015,8 +1003,7 @@ const tgBotToken = ref('')
 const qqBotStatus = ref(0)
 const qqBotAppId = ref('')
 const qqBotSecret = ref('')
-const qqBotTargetType = ref('group')
-const qqBotTargetId = ref([])
+const qqBotTargetId = ref('')
 const forwardEmail = ref([])
 const forwardStatus = ref(0)
 const emailColumnWidth = ref(0)
@@ -1030,7 +1017,6 @@ const tgMsgText = ref('')
 const tgMsgFromOption = [{label: t('show'), value: 'show'}, {label: t('hide'), value: 'hide'}, {label: t('onlyName'), value:'only-name'}]
 const tgMsgToOption = [{label: t('show'), value: 'show'}, {label: t('hide'), value: 'hide'}]
 const tgMsgTextOption = [{label: t('show'), value: 'show'}, {label: t('hide'), value: 'hide'}]
-const qqBotTargetTypeOption = [{label: t('qqBotGroup'), value: 'group'}, {label: t('qqBotUser'), value: 'user'}]
 const tgMsgLabelWidth = computed(() => locale.value === 'en' ? '120px' : '100px');
 
 getSettings()
@@ -1170,16 +1156,11 @@ function openQqSetting() {
   qqBotStatus.value = setting.value.qqBotStatus
   qqBotAppId.value = setting.value.qqBotAppId
   qqBotSecret.value = ''
-  qqBotTargetType.value = setting.value.qqBotTargetType || 'group'
+  qqBotTargetId.value = setting.value.qqBotTargetId
   customDomain.value = setting.value.customDomain
   tgMsgFrom.value = setting.value.tgMsgFrom
   tgMsgText.value = setting.value.tgMsgText
   tgMsgTo.value = setting.value.tgMsgTo
-  qqBotTargetId.value = []
-  if (setting.value.qqBotTargetId) {
-    const list = setting.value.qqBotTargetId.split(',')
-    qqBotTargetId.value.push(...list)
-  }
   qqSettingShow.value = true
 }
 
@@ -1280,21 +1261,6 @@ function addChatTag(val) {
   })
 }
 
-function addQqTargetTag(val) {
-
-  const targetIds = Array.from(new Set(
-      val.split(/[,，]/).map(item => item.trim()).filter(item => item)
-  ));
-
-  qqBotTargetId.value.splice(qqBotTargetId.value.length - 1, 1)
-
-  targetIds.forEach(id => {
-    if (!qqBotTargetId.value.includes(id)) {
-      qqBotTargetId.value.push(id)
-    }
-  })
-}
-
 function clearS3() {
 
   const form = {
@@ -1340,10 +1306,10 @@ function tgBotSave() {
 function qqBotSave() {
   const form = {
     qqBotAppId: qqBotAppId.value,
-    qqBotTargetType: qqBotTargetType.value,
+    qqBotTargetType: 'user',
     customDomain: customDomain.value,
     qqBotStatus: qqBotStatus.value,
-    qqBotTargetId: qqBotTargetId.value + '',
+    qqBotTargetId: qqBotTargetId.value,
     tgMsgFrom: tgMsgFrom.value,
     tgMsgText: tgMsgText.value,
     tgMsgTo: tgMsgTo.value

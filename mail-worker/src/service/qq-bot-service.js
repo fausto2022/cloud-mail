@@ -51,7 +51,6 @@ const qqBotService = {
 		const {
 			qqBotAppId,
 			qqBotSecret,
-			qqBotTargetType,
 			qqBotTargetId,
 			tgMsgTo,
 			tgMsgFrom,
@@ -69,50 +68,29 @@ const qqBotService = {
 
 		const viewUrl = await emailViewService.generateEmailViewUrl(c, email, '/api/qq/getEmail');
 		const content = emailPlainMsgTemplate(email, tgMsgTo, tgMsgFrom, tgMsgText, viewUrl);
-		const targetIds = qqBotTargetId.split(',').map(item => item.trim()).filter(Boolean);
+		const url = `${QQ_API_BASE_URL}/v2/users/${qqBotTargetId.trim()}/messages`;
 
-		await Promise.all(targetIds.map(async targetId => {
-			const url = this.getMessageUrl(qqBotTargetType, targetId);
+		try {
+			const res = await fetch(url, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					Authorization: `QQBot ${accessToken}`,
+					'X-Union-Appid': qqBotAppId
+				},
+				body: JSON.stringify({
+					content,
+					msg_type: 0,
+					msg_seq: Date.now()
+				})
+			});
 
-			if (!url) {
-				console.error(`不支持的 QQ 机器人目标类型: ${qqBotTargetType}`);
-				return;
+			if (!res.ok) {
+				console.error(`转发 QQ 机器人失败 status: ${res.status} response: ${await res.text()}`);
 			}
-
-			try {
-				const res = await fetch(url, {
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						Authorization: `QQBot ${accessToken}`,
-						'X-Union-Appid': qqBotAppId
-					},
-					body: JSON.stringify({
-						content,
-						msg_type: 0,
-						msg_seq: Date.now()
-					})
-				});
-
-				if (!res.ok) {
-					console.error(`转发 QQ 机器人失败 status: ${res.status} response: ${await res.text()}`);
-				}
-			} catch (e) {
-				console.error(`转发 QQ 机器人失败:`, e.message);
-			}
-		}));
-	},
-
-	getMessageUrl(targetType, targetId) {
-		if (targetType === 'user') {
-			return `${QQ_API_BASE_URL}/v2/users/${targetId}/messages`;
+		} catch (e) {
+			console.error(`转发 QQ 机器人失败:`, e.message);
 		}
-
-		if (targetType === 'group') {
-			return `${QQ_API_BASE_URL}/v2/groups/${targetId}/messages`;
-		}
-
-		return '';
 	}
 
 }

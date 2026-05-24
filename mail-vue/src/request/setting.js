@@ -8,6 +8,14 @@ export function settingQuery() {
     return http.get('/setting/query')
 }
 
+export function qqBotLog() {
+    return http.get('/setting/qqBotLog')
+}
+
+export function qqBotTest() {
+    return http.post('/setting/qqBotTest')
+}
+
 export function websiteConfig() {
     return http.get('/setting/websiteConfig')
 }

@@ -643,11 +643,24 @@
           <div class="dialog-footer">
             <el-switch v-model="qqBotStatus" :active-value="0" :inactive-value="1" :active-text="$t('enable')"
                        :inactive-text="$t('disable')"/>
+            <el-button :loading="qqBotLogLoading" @click="openQqBotLog">
+              {{ $t('log') }}
+            </el-button>
+            <el-button :loading="qqBotTestLoading" @click="sendQqBotTest">
+              {{ $t('test') }}
+            </el-button>
             <el-button :loading="settingLoading" type="primary" @click="qqBotSave">
               {{ $t('save') }}
             </el-button>
           </div>
         </template>
+      </el-dialog>
+      <el-dialog class="resend-table" v-model="qqBotLogShow" :title="$t('qqBotLog')">
+        <el-table :data="qqBotLogList">
+          <el-table-column width="90" property="level" :label="$t('level')"/>
+          <el-table-column width="180" property="createTime" :label="$t('time')"/>
+          <el-table-column property="message" :label="$t('message')" :show-overflow-tooltip="true"/>
+        </el-table>
       </el-dialog>
       <el-dialog
           v-model="thirdEmailShow"
@@ -882,7 +895,7 @@
 
 <script setup>
 import {computed, defineOptions, nextTick, reactive, ref} from "vue";
-import {deleteBackground, setBackground, setBlackList, settingQuery, settingSet} from "@/request/setting.js";
+import {deleteBackground, qqBotLog, qqBotTest, setBackground, setBlackList, settingQuery, settingSet} from "@/request/setting.js";
 import {useSettingStore} from "@/store/setting.js";
 import {useUiStore} from "@/store/ui.js";
 import {useUserStore} from "@/store/user.js";
@@ -920,6 +933,7 @@ const r2DomainShow = ref(false)
 const turnstileShow = ref(false)
 const tgSettingShow = ref(false)
 const qqSettingShow = ref(false)
+const qqBotLogShow = ref(false)
 const noticePopupShow = ref(false)
 const thirdEmailShow = ref(false)
 const forwardRulesShow = ref(false)
@@ -930,6 +944,8 @@ const uiStore = useUiStore();
 const {settings: setting} = storeToRefs(settingStore);
 const editTitle = ref('')
 const settingLoading = ref(false)
+const qqBotLogLoading = ref(false)
+const qqBotTestLoading = ref(false)
 const clearS3Loading = ref(false)
 const r2DomainInput = ref('')
 const loginOpacity = ref(0)
@@ -1004,6 +1020,7 @@ const qqBotStatus = ref(0)
 const qqBotAppId = ref('')
 const qqBotSecret = ref('')
 const qqBotTargetId = ref('')
+const qqBotLogList = ref([])
 const forwardEmail = ref([])
 const forwardStatus = ref(0)
 const emailColumnWidth = ref(0)
@@ -1155,13 +1172,42 @@ function openTgSetting() {
 function openQqSetting() {
   qqBotStatus.value = setting.value.qqBotStatus
   qqBotAppId.value = setting.value.qqBotAppId
-  qqBotSecret.value = ''
+  qqBotSecret.value = setting.value.qqBotSecret || ''
   qqBotTargetId.value = setting.value.qqBotTargetId
   customDomain.value = setting.value.customDomain
   tgMsgFrom.value = setting.value.tgMsgFrom
   tgMsgText.value = setting.value.tgMsgText
   tgMsgTo.value = setting.value.tgMsgTo
   qqSettingShow.value = true
+}
+
+function openQqBotLog() {
+  qqBotLogLoading.value = true
+  qqBotLog().then(list => {
+    qqBotLogList.value = list.map(item => {
+      return {
+        ...item,
+        createTime: item.createTime ? new Date(item.createTime).toLocaleString() : ''
+      }
+    })
+    qqBotLogShow.value = true
+  }).finally(() => {
+    qqBotLogLoading.value = false
+  })
+}
+
+function sendQqBotTest() {
+  qqBotTestLoading.value = true
+  qqBotTest().then(() => {
+    ElMessage({
+      message: t('qqBotTestSent'),
+      type: "success",
+      plain: true
+    })
+    openQqBotLog()
+  }).finally(() => {
+    qqBotTestLoading.value = false
+  })
 }
 
 function openNoticePopupSetting() {

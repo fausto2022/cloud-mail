@@ -2,6 +2,7 @@ import app from '../hono/hono';
 import result from '../model/result';
 import settingService from '../service/setting-service';
 import userContext from "../security/user-context";
+import qqBotService from '../service/qq-bot-service';
 
 app.put('/setting/set', async (c) => {
 	await settingService.set(c, await c.req.json());
@@ -11,6 +12,16 @@ app.put('/setting/set', async (c) => {
 app.get('/setting/query', async (c) => {
 	const setting = await settingService.get(c);
 	return c.json(result.ok(setting));
+});
+
+app.get('/setting/qqBotLog', async (c) => {
+	const logList = await qqBotService.getLog(c);
+	return c.json(result.ok(logList));
+});
+
+app.post('/setting/qqBotTest', async (c) => {
+	await qqBotService.sendTest(c);
+	return c.json(result.ok());
 });
 
 app.get('/setting/websiteConfig', async (c) => {

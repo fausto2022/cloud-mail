@@ -16,52 +16,39 @@ function truncateText(text, maxLength) {
 }
 
 export default function emailPlainMsgTemplate(email, msgTo, msgFrom, msgText, viewUrl) {
-	let template = `${email.subject || ''}`;
+	const lines = [];
+	const subject = email.subject || '未命名邮件';
+	lines.push(`【${subject}】`);
 
 	if (msgFrom === 'only-name') {
-		template += `
-
-From: ${email.name || ''}`;
+		lines.push(`发件人：${email.name || ''}`);
 	}
 
 	if (msgFrom === 'show') {
-		template += `
-
-From: ${email.name || ''} <${email.sendEmail || ''}>`;
+		lines.push(`发件人：${email.name || ''} <${email.sendEmail || ''}>`);
 	}
 
-	if (msgTo === 'show' && msgFrom === 'hide') {
-		template += `
-
-To: ${email.toEmail || ''}`;
-	} else if (msgTo === 'show') {
-		template += `
-To: ${email.toEmail || ''}`;
+	if (msgTo === 'show') {
+		lines.push(`收件人：${email.toEmail || ''}`);
 	}
 
 	if (email.code) {
-		template += `
-Code: ${email.code}`;
+		lines.push(`验证码：${email.code}`);
 	}
 
 	const text = emailUtils.formatText(email.text) || emailUtils.htmlToText(email.content);
 
 	if (msgText === 'show') {
-		const prefix = `${template}
-
-`;
-		const maxTextLength = Math.max(0, PLAIN_MESSAGE_LIMIT - prefix.length);
-		template += `
-
-${truncateText(text, maxTextLength)}`;
+		lines.push('正文：');
+		const prefix = `${lines.join('\n')}\n`;
+		const maxTextLength = Math.max(0, PLAIN_MESSAGE_LIMIT - prefix.length - 1);
+		lines.push(truncateText(text, maxTextLength));
 	}
 
 	if (viewUrl) {
-		template += `
-
-查看完整邮件：
-${viewUrl}`;
+		lines.push('查看完整邮件：');
+		lines.push(viewUrl);
 	}
 
-	return template;
+	return lines.join('\n');
 }

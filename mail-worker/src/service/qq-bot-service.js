@@ -70,9 +70,8 @@ const qqBotService = {
 
 	async sendTest(c) {
 		const { qqBotAppId, qqBotSecret, qqBotTargetId } = await settingService.query(c);
-		return await this.sendMessage(c, `Cloud Mail QQ 机器人测试通知
-
-如果你收到这条消息，说明 AppID、AppSecret 和用户 OpenID 配置可用。`, '测试通知', { qqBotAppId, qqBotSecret, qqBotTargetId });
+		return await this.sendMessage(c, `【QQ 机器人测试】
+如果你收到这条消息，说明 AppID、AppSecret 和用户 OpenID 已正确配置。`, '测试通知', { qqBotAppId, qqBotSecret, qqBotTargetId });
 	},
 
 	async sendMessage(c, content, context, config) {

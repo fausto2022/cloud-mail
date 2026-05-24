@@ -640,15 +640,17 @@
           </div>
         </div>
         <template #footer>
-          <div class="dialog-footer">
+          <div class="dialog-footer qq-dialog-footer">
             <el-switch v-model="qqBotStatus" :active-value="0" :inactive-value="1" :active-text="$t('enable')"
                        :inactive-text="$t('disable')"/>
-            <el-button :loading="qqBotTestLoading" @click="sendQqBotTest">
-              {{ $t('test') }}
-            </el-button>
-            <el-button :loading="settingLoading" type="primary" @click="qqBotSave">
-              {{ $t('save') }}
-            </el-button>
+            <div class="qq-dialog-actions">
+              <el-button :loading="qqBotTestLoading" @click="sendQqBotTest">
+                {{ $t('test') }}
+              </el-button>
+              <el-button :loading="settingLoading" type="primary" @click="qqBotSave">
+                {{ $t('save') }}
+              </el-button>
+            </div>
           </div>
         </template>
       </el-dialog>
@@ -1818,6 +1820,17 @@ function editSetting(settingForm, refreshStatus = true) {
 .dialog-footer {
   display: flex;
   justify-content: space-between;
+}
+
+.qq-dialog-footer {
+  align-items: center;
+}
+
+.qq-dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
 }
 
 .notice-popup-item {
